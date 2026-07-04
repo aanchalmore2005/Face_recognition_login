@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="fade-in">
+    <header class="app-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <a href="/" class="logo text-decoration-none">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fas fa-university"></i>
+                    <div>
+                        <h1>SecureATM</h1>
+                        <span>Face Recognition Banking</span>
+                    </div>
+                </div>
+            </a>
+            <span class="status-indicator">
+                <span class="dot"></span> Online
+            </span>
+        </div>
+    </header>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0"><i class="fas fa-hand-holding-usd text-success"></i> Cash Deposit</h5>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-arrow-left"></i> Back
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mx-auto">
+            <div class="card">
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        <small class="text-muted">Available Balance</small>
+                        <h5 class="text-success mb-0">₹{{ "%.2f"|format(balance) }}</h5>
+                    </div>
+                    <hr class="my-3">
+
+                    <div class="form-group">
+                        <label class="form-label">Enter Amount to Deposit</label>
+                        <div class="input-group">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" class="form-control form-control-lg" id="depositAmount" 
+                                   placeholder="0.00" min="1" step="1">
+                        </div>
+                    </div>
+
+                    <button class="btn btn-success btn-lg btn-block" onclick="deposit()">
+                        <i class="fas fa-arrow-down"></i> Deposit
+                    </button>
+
+                    <div id="depositResult" class="mt-3" style="display:none;"></div>
+                </div>
+            </div>
+
+            <div class="d-flex flex-column gap-2 mt-3">
+                <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary btn-block">
+                    <i class="fas fa-arrow-left"></i> Back to Menu
+                </a>
+                <button onclick="logout()" class="btn btn-outline-secondary btn-block">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-footer">
+        SecureATM Face Recognition System &bull; MobileNetV2
+    </div>
+</div>
+
+<script>
+function deposit() {
+    const amount = parseFloat(document.getElementById('depositAmount').value);
+    const resultDiv = document.getElementById('depositResult');
+    
+    if (!amount || amount <= 0) {
+        resultDiv.style.display = 'block';
+        resultDiv.className = 'alert alert-danger';
+        resultDiv.innerHTML = 'Please enter a valid amount.';
+        return;
+    }
+    
+    fetch('/api/atm/deposit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: amount })
+    })
+    .then(response => response.json())
+    .then(data => {
+        resultDiv.style.display = 'block';
+        if (data.success) {
+            resultDiv.className = 'alert alert-success';
+            resultDiv.innerHTML = `
+                <div class="text-center">
+                    <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                    <h6>Deposit Successful</h6>
+                    <p>₹${amount.toFixed(2)} deposited successfully.</p>
+                    <p><strong>Updated Balance: ₹${data.balance.toFixed(2)}</strong></p>
+                    <button class="btn btn-success btn-sm mt-2" onclick="location.reload()">
+                        <i class="fas fa-redo"></i> Done
+                    </button>
+                </div>
+            `;
+            document.getElementById('depositAmount').value = '';
+        } else {
+            resultDiv.className = 'alert alert-danger';
+            resultDiv.innerHTML = data.message;
+        }
+    });
+}
+
+function logout() {
+    if (!confirm('Are you sure you want to logout?')) return;
+    fetch('/api/auth/logout', { method: 'POST' })
+    .then(() => { window.location.href = '/'; });
+}
+</script>
+{% endblock %}

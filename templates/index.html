@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Header -->
+    <header class="app-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <a href="/" class="logo text-decoration-none">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fas fa-university"></i>
+                    <div>
+                        <h1>SecureATM</h1>
+                        <span>Face Recognition Banking</span>
+                    </div>
+                </div>
+            </a>
+            <span class="status-indicator">
+                <span class="dot"></span> System Online
+            </span>
+        </div>
+    </header>
+
+    <!-- Metrics -->
+    <div class="metric-grid">
+        <div class="metric-card">
+            <div class="label">Accuracy</div>
+            <div class="value green" id="metricAccuracy">{{ "%.1f"|format(accuracy) }}%</div>
+        </div>
+        <div class="metric-card">
+            <div class="label">False Acceptance</div>
+            <div class="value red" id="metricFAR">{{ "%.2f"|format(far) }}%</div>
+        </div>
+        <div class="metric-card">
+            <div class="label">False Rejection</div>
+            <div class="value yellow" id="metricFRR">{{ "%.2f"|format(frr) }}%</div>
+        </div>
+        <div class="metric-card">
+            <div class="label">Threshold</div>
+            <div class="value blue" id="metricThreshold">{{ "%.2f"|format(threshold) }}</div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="row g-4">
+        <!-- Camera -->
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-video"></i> Camera Feed
+                </div>
+                <div class="card-body p-0">
+                    <div class="camera-container">
+                        <img src="{{ url_for('video_feed') }}" alt="Camera Feed" id="cameraFeed">
+                        <div class="camera-overlay active" id="faceStatus">
+                            <span class="dot"></span>
+                            <span id="statusText">Scanning for face...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-lock"></i> Authentication
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-column gap-2">
+                        <button class="btn btn-primary btn-lg btn-block" onclick="authenticateFace()" id="loginBtn">
+                            <i class="fas fa-face-smile"></i> Authenticate with Face
+                        </button>
+                        <button class="btn btn-outline-primary btn-block" onclick="showRegister()">
+                            <i class="fas fa-user-plus"></i> Register New User
+                        </button>
+                    </div>
+                    <div id="statusMessage" class="mt-3"></div>
+                    
+                    <div id="authResult" style="display:none;" class="mt-3 p-3 bg-gray-100 rounded border border-success" style="background:#f8f9fa;border:1px solid #c3e6cb;">
+                        <div class="d-flex align-items-start gap-2">
+                            <i class="fas fa-check-circle text-success mt-1"></i>
+                            <div>
+                                <h6 class="mb-1 text-success">Authentication Successful</h6>
+                                <p class="mb-1"><strong>User:</strong> <span id="authUser"></span></p>
+                                <p class="mb-1"><strong>Confidence:</strong> <span id="authConfidence"></span></p>
+                                <p class="mb-1"><strong>Distance:</strong> <span id="authDistance"></span></p>
+                                <a href="{{ url_for('dashboard') }}" class="btn btn-success btn-sm mt-2">
+                                    <i class="fas fa-arrow-right"></i> Go to Dashboard
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Info -->
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h6 class="mb-2"><i class="fas fa-info-circle text-primary"></i> How to Use</h6>
+                    <ol class="small text-muted ps-3 mb-0">
+                        <li>Click "Authenticate with Face"</li>
+                        <li>Look at the camera</li>
+                        <li>Wait for authentication</li>
+                        <li>Access ATM services</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="app-footer">
+        SecureATM Face Recognition System &bull; MobileNetV2
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function authenticateFace() {
+    const btn = document.getElementById('loginBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating...';
+    
+    fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(response => response.json())
+    .then(data => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-face-smile"></i> Authenticate with Face';
+        
+        if (data.success) {
+            document.getElementById('authResult').style.display = 'block';
+            document.getElementById('authUser').textContent = data.user;
+            document.getElementById('authConfidence').textContent = data.confidence;
+            document.getElementById('authDistance').textContent = data.distance;
+            document.getElementById('statusText').textContent = '✅ ' + data.user + ' recognized (' + data.confidence + ')';
+            document.getElementById('faceStatus').className = 'camera-overlay active';
+            
+            const statusMsg = document.getElementById('statusMessage');
+            statusMsg.innerHTML = `<div class="alert alert-success">${data.message}</div>`;
+        } else {
+            document.getElementById('statusText').textContent = '❌ ' + data.message;
+            document.getElementById('faceStatus').className = 'camera-overlay inactive';
+            
+            const statusMsg = document.getElementById('statusMessage');
+            statusMsg.innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
+        }
+    })
+    .catch(error => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-face-smile"></i> Authenticate with Face';
+        document.getElementById('statusText').textContent = '❌ Connection error';
+        document.getElementById('faceStatus').className = 'camera-overlay inactive';
+    });
+}
+
+function showRegister() {
+    alert(
+        'Face Registration Guide\n\n' +
+        '1. Open terminal\n' +
+        '2. Run: python src/capture_faces.py\n' +
+        '3. Enter your name\n' +
+        '4. Capture 25-30 images\n' +
+        '5. Run: python src/train_enhanced.py\n' +
+        '6. Refresh this page'
+    );
+}
+
+setInterval(() => {
+    fetch('/api/system/metrics')
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('metricAccuracy').textContent = data.accuracy;
+        document.getElementById('metricFAR').textContent = data.far;
+        document.getElementById('metricFRR').textContent = data.frr;
+        document.getElementById('metricThreshold').textContent = data.threshold;
+    });
+}, 30000);
+</script>
+{% endblock %}

@@ -1,0 +1,40 @@
+# Virtual Environments
+venv/
+venv310/
+env/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Environment variables
+.env
+
+# Firebase credentials
+firebase-key.json
+
+# Face datasets
+dataset/
+my_faces/
+registered_faces/
+
+# AI models
+models/*.h5
+models/*.keras
+models/*.npy
+models/*.pb
+models/*.tflite
+*.ckpt
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# OS files
+Thumbs.db
+.DS_Store
