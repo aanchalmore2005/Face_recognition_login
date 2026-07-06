@@ -58,7 +58,6 @@ def train_enhanced():
                 continue
             
             try:
-                # Face detection
                 gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
                 face_cascade = cv2.CascadeClassifier(
                     cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
@@ -68,11 +67,8 @@ def train_enhanced():
                 if len(faces) > 0:
                     x, y, w, h = faces[0]
                     face = img[y:y+h, x:x+w]
-                    
-                    # FaceNet expects RGB
                     face_rgb = cv2.cvtColor(face, cv2.COLOR_BGR2RGB)
                     
-                    # Get embedding using keras-facenet
                     embedding = embedder.embeddings([face_rgb])[0]
                     embedding = normalize_embedding(embedding)
                     

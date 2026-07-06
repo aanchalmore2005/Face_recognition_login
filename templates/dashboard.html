@@ -1,88 +1,70 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="fade-in">
-    <header class="app-header">
-        <div class="d-flex justify-content-between align-items-center">
-            <a href="/" class="logo text-decoration-none">
-                <div class="d-flex align-items-center gap-2">
-                    <i class="fas fa-university"></i>
-                    <div>
-                        <h1>SecureATM</h1>
-                        <span>Face Recognition Banking</span>
-                    </div>
-                </div>
-            </a>
-            <span class="status-indicator">
-                <span class="dot"></span> Online
-            </span>
-        </div>
-    </header>
-
-    <!-- Welcome -->
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <div class="user-header">
-            <div class="avatar">{{ user[0]|upper }}</div>
+<div class="page-wrapper fade-in">
+    <div class="dashboard-header">
+        <div class="welcome-section">
+            <div class="avatar-circle">{{ user[0]|upper }}</div>
             <div>
-                <div class="user-name">Welcome, {{ user }}</div>
-                <div class="user-role">ATM Account Holder</div>
+                <h2 class="welcome-title">Hello, {{ user }}!</h2>
+                <p class="welcome-subtitle">How can I help you today?</p>
             </div>
         </div>
-        <button onclick="logout()" class="btn btn-outline-secondary btn-sm">
+        <button onclick="logout()" class="btn btn-outline-secondary">
             <i class="fas fa-sign-out-alt"></i> Logout
         </button>
     </div>
 
-    <!-- Balance -->
-    <div class="row mb-4">
-        <div class="col-md-8 mx-auto">
-            <div class="balance-card">
-                <div class="text-center">
-                    <div class="label">Available Balance</div>
-                    <div class="amount">₹{{ "%.2f"|format(balance) }}</div>
-                    <div class="account"><i class="fas fa-credit-card"></i> Account: {{ user }}</div>
-                </div>
+    <div class="balance-card">
+        <div class="balance-label">Available Balance</div>
+        <div class="balance-amount">₹{{ "%.2f"|format(balance) }}</div>
+        <div class="balance-account"><i class="fas fa-credit-card"></i> Account: {{ user }}</div>
+    </div>
+
+    <h6 class="menu-section-title">ATM Services</h6>
+    <div class="menu-grid">
+        <a href="{{ url_for('balance') }}" class="menu-card">
+            <div class="menu-icon" style="color:var(--primary);">
+                <i class="fas fa-wallet"></i>
             </div>
-        </div>
-    </div>
-
-    <!-- ATM Menu -->
-    <h6 class="text-muted text-uppercase small fw-bold mb-3" style="letter-spacing:0.5px;">ATM Services</h6>
-    <div class="atm-menu-grid">
-        <a href="{{ url_for('balance') }}" class="atm-menu-card">
-            <i class="fas fa-wallet"></i>
-            <span class="label">Check Balance</span>
-            <span class="sub-label">View your balance</span>
+            <span class="menu-label">Check Balance</span>
+            <span class="menu-sub">View your balance</span>
         </a>
-        <a href="{{ url_for('withdraw') }}" class="atm-menu-card">
-            <i class="fas fa-money-bill-wave" style="color:var(--warning);"></i>
-            <span class="label">Cash Withdrawal</span>
-            <span class="sub-label">Withdraw money</span>
+        <a href="{{ url_for('withdraw') }}" class="menu-card">
+            <div class="menu-icon" style="color:var(--warning);">
+                <i class="fas fa-money-bill-wave"></i>
+            </div>
+            <span class="menu-label">Cash Withdrawal</span>
+            <span class="menu-sub">Withdraw money</span>
         </a>
-        <a href="{{ url_for('deposit') }}" class="atm-menu-card">
-            <i class="fas fa-hand-holding-usd" style="color:var(--accent);"></i>
-            <span class="label">Cash Deposit</span>
-            <span class="sub-label">Deposit money</span>
+        <a href="{{ url_for('deposit') }}" class="menu-card">
+            <div class="menu-icon" style="color:var(--accent);">
+                <i class="fas fa-hand-holding-usd"></i>
+            </div>
+            <span class="menu-label">Cash Deposit</span>
+            <span class="menu-sub">Deposit money</span>
         </a>
-        <a href="{{ url_for('statement') }}" class="atm-menu-card">
-            <i class="fas fa-receipt" style="color:#2c7be5;"></i>
-            <span class="label">Mini Statement</span>
-            <span class="sub-label">Recent transactions</span>
+        <a href="{{ url_for('statement') }}" class="menu-card">
+            <div class="menu-icon" style="color:#2c7be5;">
+                <i class="fas fa-receipt"></i>
+            </div>
+            <span class="menu-label">Mini Statement</span>
+            <span class="menu-sub">Recent transactions</span>
         </a>
-        <a href="{{ url_for('change_pin') }}" class="atm-menu-card">
-            <i class="fas fa-key" style="color:#6c5b7b;"></i>
-            <span class="label">Change PIN</span>
-            <span class="sub-label">Update your PIN</span>
+        <a href="{{ url_for('change_pin') }}" class="menu-card">
+            <div class="menu-icon" style="color:#6c5b7b;">
+                <i class="fas fa-key"></i>
+            </div>
+            <span class="menu-label">Change PIN</span>
+            <span class="menu-sub">Update your PIN</span>
         </a>
-        <button onclick="logout()" class="atm-menu-card danger" style="border-color:var(--gray-200);">
-            <i class="fas fa-sign-out-alt" style="color:var(--danger);"></i>
-            <span class="label" style="color:var(--danger);">Logout</span>
-            <span class="sub-label">End session</span>
+        <button onclick="logout()" class="menu-card danger">
+            <div class="menu-icon" style="color:var(--danger);">
+                <i class="fas fa-sign-out-alt"></i>
+            </div>
+            <span class="menu-label" style="color:var(--danger);">Logout</span>
+            <span class="menu-sub">End session</span>
         </button>
-    </div>
-
-    <div class="app-footer">
-        SecureATM Face Recognition System &bull; MobileNetV2
     </div>
 </div>
 

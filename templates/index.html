@@ -1,54 +1,22 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="fade-in">
-    <!-- Header -->
-    <header class="app-header">
-        <div class="d-flex justify-content-between align-items-center">
-            <a href="/" class="logo text-decoration-none">
-                <div class="d-flex align-items-center gap-2">
-                    <i class="fas fa-university"></i>
-                    <div>
-                        <h1>SecureATM</h1>
-                        <span>Face Recognition Banking</span>
-                    </div>
-                </div>
-            </a>
-            <span class="status-indicator">
-                <span class="dot"></span> System Online
-            </span>
+<div class="page-wrapper fade-in">
+    <div class="auth-card">
+        <!-- Header -->
+        <div class="auth-card-header">
+            <div class="auth-icon">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <h2 class="auth-title">ATM Face Recognition</h2>
+            <p class="auth-subtitle">Secure Biometric Authentication</p>
         </div>
-    </header>
 
-    <!-- Metrics -->
-    <div class="metric-grid">
-        <div class="metric-card">
-            <div class="label">Accuracy</div>
-            <div class="value green" id="metricAccuracy">{{ "%.1f"|format(accuracy) }}%</div>
-        </div>
-        <div class="metric-card">
-            <div class="label">False Acceptance</div>
-            <div class="value red" id="metricFAR">{{ "%.2f"|format(far) }}%</div>
-        </div>
-        <div class="metric-card">
-            <div class="label">False Rejection</div>
-            <div class="value yellow" id="metricFRR">{{ "%.2f"|format(frr) }}%</div>
-        </div>
-        <div class="metric-card">
-            <div class="label">Threshold</div>
-            <div class="value blue" id="metricThreshold">{{ "%.2f"|format(threshold) }}</div>
-        </div>
-    </div>
-
-    <!-- Main Content -->
-    <div class="row g-4">
-        <!-- Camera -->
-        <div class="col-lg-7">
-            <div class="card">
-                <div class="card-header">
-                    <i class="fas fa-video"></i> Camera Feed
-                </div>
-                <div class="card-body p-0">
+        <!-- Side by Side Layout -->
+        <div class="split-layout">
+            <!-- LEFT: Camera -->
+            <div class="split-left">
+                <div class="camera-wrapper">
                     <div class="camera-container">
                         <img src="{{ url_for('video_feed') }}" alt="Camera Feed" id="cameraFeed">
                         <div class="camera-overlay active" id="faceStatus">
@@ -58,47 +26,78 @@
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Controls -->
-        <div class="col-lg-5">
-            <div class="card">
-                <div class="card-header">
-                    <i class="fas fa-lock"></i> Authentication
-                </div>
-                <div class="card-body">
-                    <div class="d-flex flex-column gap-2">
-                        <button class="btn btn-primary btn-lg btn-block" onclick="authenticateFace()" id="loginBtn">
-                            <i class="fas fa-face-smile"></i> Authenticate with Face
-                        </button>
-                        <button class="btn btn-outline-primary btn-block" onclick="showRegister()">
-                            <i class="fas fa-user-plus"></i> Register New User
-                        </button>
+            <!-- RIGHT: Controls -->
+            <div class="split-right">
+                <!-- Metrics -->
+                <div class="metrics-row">
+                    <div class="metric-item">
+                        <span class="metric-label">Accuracy</span>
+                        <span class="metric-value green" id="metricAccuracy">{{ "%.1f"|format(accuracy) }}%</span>
                     </div>
-                    <div id="statusMessage" class="mt-3"></div>
-                    
-                    <div id="authResult" style="display:none;" class="mt-3 p-3 bg-gray-100 rounded border border-success" style="background:#f8f9fa;border:1px solid #c3e6cb;">
-                        <div class="d-flex align-items-start gap-2">
-                            <i class="fas fa-check-circle text-success mt-1"></i>
-                            <div>
-                                <h6 class="mb-1 text-success">Authentication Successful</h6>
-                                <p class="mb-1"><strong>User:</strong> <span id="authUser"></span></p>
-                                <p class="mb-1"><strong>Confidence:</strong> <span id="authConfidence"></span></p>
-                                <p class="mb-1"><strong>Distance:</strong> <span id="authDistance"></span></p>
-                                <a href="{{ url_for('dashboard') }}" class="btn btn-success btn-sm mt-2">
-                                    <i class="fas fa-arrow-right"></i> Go to Dashboard
-                                </a>
-                            </div>
+                    <div class="metric-item">
+                        <span class="metric-label">FAR</span>
+                        <span class="metric-value red" id="metricFAR">{{ "%.2f"|format(far) }}%</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">FRR</span>
+                        <span class="metric-value yellow" id="metricFRR">{{ "%.2f"|format(frr) }}%</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Threshold</span>
+                        <span class="metric-value blue" id="metricThreshold">{{ "%.2f"|format(threshold) }}</span>
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="auth-actions">
+                    <button class="btn btn-primary btn-lg btn-block" onclick="authenticateFace()" id="loginBtn">
+                        <i class="fas fa-face-smile"></i> Authenticate with Face
+                    </button>
+                    <button class="btn btn-outline btn-block" onclick="showRegister()">
+                        <i class="fas fa-user-plus"></i> Register New User
+                    </button>
+                </div>
+
+                <!-- Status Message -->
+                <div id="statusMessage" class="status-message"></div>
+
+                <!-- Auth Result - SUCCESS -->
+                <div id="authSuccess" style="display:none;" class="auth-result success-result">
+                    <div class="auth-result-content">
+                        <div class="auth-result-icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <h4 id="greetingMessage">Hello, <span id="authUserSuccess"></span>!</h4>
+                        <p class="text-muted">Authentication Successful</p>
+                        <p><strong>Confidence:</strong> <span id="authConfidenceSuccess"></span></p>
+                        <p><strong>Distance:</strong> <span id="authDistanceSuccess"></span></p>
+                        <div class="redirect-loader">
+                            <div class="spinner"></div>
+                            <span>Redirecting to dashboard...</span>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Info -->
-            <div class="card mt-3">
-                <div class="card-body">
-                    <h6 class="mb-2"><i class="fas fa-info-circle text-primary"></i> How to Use</h6>
-                    <ol class="small text-muted ps-3 mb-0">
+                <!-- Auth Result - FAILURE -->
+                <div id="authFailure" style="display:none;" class="auth-result failure-result">
+                    <div class="auth-result-content">
+                        <div class="auth-result-icon">
+                            <i class="fas fa-times-circle"></i>
+                        </div>
+                        <h4>Sorry, Authentication Failed</h4>
+                        <p class="text-muted">Access Denied</p>
+                        <p id="failureMessage">Please try again.</p>
+                        <button class="btn btn-outline btn-sm mt-2" onclick="dismissFailure()">
+                            <i class="fas fa-redo"></i> Try Again
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Info -->
+                <div class="info-card">
+                    <h6><i class="fas fa-info-circle"></i> How to Use</h6>
+                    <ol>
                         <li>Click "Authenticate with Face"</li>
                         <li>Look at the camera</li>
                         <li>Wait for authentication</li>
@@ -107,11 +106,6 @@
                 </div>
             </div>
         </div>
-    </div>
-
-    <!-- Footer -->
-    <div class="app-footer">
-        SecureATM Face Recognition System &bull; MobileNetV2
     </div>
 </div>
 {% endblock %}
@@ -123,6 +117,9 @@ function authenticateFace() {
     btn.disabled = true;
     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating...';
     
+    document.getElementById('authSuccess').style.display = 'none';
+    document.getElementById('authFailure').style.display = 'none';
+    
     fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
@@ -133,21 +130,33 @@ function authenticateFace() {
         btn.innerHTML = '<i class="fas fa-face-smile"></i> Authenticate with Face';
         
         if (data.success) {
-            document.getElementById('authResult').style.display = 'block';
-            document.getElementById('authUser').textContent = data.user;
-            document.getElementById('authConfidence').textContent = data.confidence;
-            document.getElementById('authDistance').textContent = data.distance;
+            document.getElementById('authSuccess').style.display = 'block';
+            document.getElementById('authUserSuccess').textContent = data.user;
+            document.getElementById('authConfidenceSuccess').textContent = data.confidence;
+            document.getElementById('authDistanceSuccess').textContent = data.distance;
+            document.getElementById('greetingMessage').innerHTML = 'Hello, <span id="authUserSuccess">' + data.user + '</span>!';
             document.getElementById('statusText').textContent = '✅ ' + data.user + ' recognized (' + data.confidence + ')';
             document.getElementById('faceStatus').className = 'camera-overlay active';
             
             const statusMsg = document.getElementById('statusMessage');
             statusMsg.innerHTML = `<div class="alert alert-success">${data.message}</div>`;
+            
+            speakText('Hello, ' + data.user + '. Authentication successful.');
+            
+            setTimeout(function() {
+                window.location.href = '/dashboard';
+            }, 2500);
+            
         } else {
+            document.getElementById('authFailure').style.display = 'block';
+            document.getElementById('failureMessage').textContent = data.message || 'Unknown face detected.';
             document.getElementById('statusText').textContent = '❌ ' + data.message;
             document.getElementById('faceStatus').className = 'camera-overlay inactive';
             
             const statusMsg = document.getElementById('statusMessage');
             statusMsg.innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
+            
+            speakText('Sorry. Authentication failed.');
         }
     })
     .catch(error => {
@@ -155,7 +164,28 @@ function authenticateFace() {
         btn.innerHTML = '<i class="fas fa-face-smile"></i> Authenticate with Face';
         document.getElementById('statusText').textContent = '❌ Connection error';
         document.getElementById('faceStatus').className = 'camera-overlay inactive';
+        speakText('Sorry. Connection error.');
+        
+        const statusMsg = document.getElementById('statusMessage');
+        statusMsg.innerHTML = `<div class="alert alert-danger">Connection error. Please try again.</div>`;
     });
+}
+
+function dismissFailure() {
+    document.getElementById('authFailure').style.display = 'none';
+    document.getElementById('statusMessage').innerHTML = '';
+    document.getElementById('statusText').textContent = 'Scanning for face...';
+    document.getElementById('faceStatus').className = 'camera-overlay active';
+}
+
+function speakText(text) {
+    if ('speechSynthesis' in window) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'en-US';
+        utterance.rate = 0.9;
+        utterance.pitch = 1;
+        window.speechSynthesis.speak(utterance);
+    }
 }
 
 function showRegister() {

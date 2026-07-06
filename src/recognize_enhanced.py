@@ -15,7 +15,6 @@ class FaceRecognizer:
         self.known_names = None
         self.known_people = []
         
-        # Authentication Metrics
         self.model_accuracy = 0.0
         self.far = 0.0
         self.frr = 0.0
@@ -29,7 +28,6 @@ class FaceRecognizer:
         self.calculate_full_metrics()
         
     def load_models(self):
-        """Initialize FaceNet model"""
         try:
             print("\nLoading FaceNet...")
             self.embedder = FaceNet()
@@ -47,7 +45,6 @@ class FaceRecognizer:
             return False
     
     def load_embeddings(self):
-        """Load trained embeddings from disk"""
         if os.path.exists("models/embeddings_facenet.npy"):
             try:
                 self.known_embeddings = np.load("models/embeddings_facenet.npy")
@@ -63,16 +60,13 @@ class FaceRecognizer:
             return False
     
     def normalize_embedding(self, embedding):
-        """Normalize embedding vector"""
         norm = np.linalg.norm(embedding)
         if norm > 0:
             return embedding / norm
         return embedding
     
     def get_face_embedding(self, face_img):
-        """Extract face embedding using FaceNet"""
         try:
-            # Convert BGR to RGB (FaceNet expects RGB)
             face_rgb = cv2.cvtColor(face_img, cv2.COLOR_BGR2RGB)
             embedding = self.embedder.embeddings([face_rgb])[0]
             return self.normalize_embedding(embedding)
@@ -80,7 +74,6 @@ class FaceRecognizer:
             return None
     
     def recognize_face(self, face_img, show_debug=False):
-        """Recognize a face from image"""
         if self.known_embeddings is None:
             return "Unknown", 1.0, False, 0.0
         
@@ -88,7 +81,6 @@ class FaceRecognizer:
         if embedding is None:
             return "Unknown", 1.0, False, 0.0
         
-        # Calculate distances
         distances = np.linalg.norm(self.known_embeddings - embedding, axis=1)
         min_idx = np.argmin(distances)
         min_distance = distances[min_idx]
@@ -125,7 +117,6 @@ class FaceRecognizer:
             return "Unknown", min_distance, False, confidence
     
     def detect_faces(self, image):
-        """Detect faces using Haar Cascade"""
         gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
         faces = self.face_detector.detectMultiScale(
             gray,
@@ -143,7 +134,6 @@ class FaceRecognizer:
         return faces
     
     def split_train_test(self, embeddings, names, test_size=0.2):
-        """Split data into train and test sets"""
         unique_names = np.unique(names)
         train_embeddings = []
         train_names = []
@@ -167,7 +157,6 @@ class FaceRecognizer:
                 np.array(test_embeddings), np.array(test_names))
     
     def calculate_far_frr(self, test_embeddings, test_names, threshold):
-        """Calculate FAR and FRR for a given threshold"""
         if len(test_embeddings) == 0:
             return 0, 0
         
@@ -202,7 +191,6 @@ class FaceRecognizer:
         return far, frr
     
     def find_optimal_threshold(self, test_embeddings, test_names):
-        """Find threshold that balances FAR and FRR"""
         best_threshold = 0.75
         best_eer = 100
         
@@ -216,7 +204,6 @@ class FaceRecognizer:
         return best_threshold, best_eer
     
     def calculate_full_metrics(self):
-        """Calculate all metrics: Accuracy, FAR, FRR, EER, Optimal Threshold"""
         if self.known_embeddings is None or len(self.known_embeddings) < 5:
             print("Not enough data to calculate metrics")
             return
@@ -293,7 +280,6 @@ class FaceRecognizer:
 
 
 def recognize_from_camera():
-    """Recognize face from camera"""
     recognizer = FaceRecognizer(threshold=0.75)
     
     if recognizer.known_embeddings is None:
@@ -354,7 +340,6 @@ def recognize_from_camera():
             cv2.putText(frame, label, (x, y-10), 
                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2)
         
-        # Display metrics on frame
         cv2.putText(frame, f"Acc: {recognizer.model_accuracy:.1f}%", 
                    (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 2)
         cv2.putText(frame, f"FAR: {recognizer.far:.1f}% FRR: {recognizer.frr:.1f}%", 
@@ -376,7 +361,6 @@ def recognize_from_camera():
 
 
 def recognize_from_image(image_path):
-    """Recognize face from image file"""
     recognizer = FaceRecognizer(threshold=0.75)
     
     if recognizer.known_embeddings is None:
@@ -422,7 +406,6 @@ def recognize_from_image(image_path):
 
 
 def calculate_metrics_report():
-    """Generate comprehensive metrics report"""
     recognizer = FaceRecognizer(threshold=0.75)
     
     if recognizer.known_embeddings is None:

@@ -31,7 +31,6 @@ app.secret_key = Config.SECRET_KEY
 
 recognizer = FaceRecognizer(threshold=Config.FACE_THRESHOLD)
 camera = None
-user_sessions = {}
 
 def get_camera():
     global camera
