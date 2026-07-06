@@ -111,6 +111,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/voice.js') }}"></script>
 <script>
 function authenticateFace() {
     const btn = document.getElementById('loginBtn');
@@ -129,7 +130,11 @@ function authenticateFace() {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-face-smile"></i> Authenticate with Face';
         
+        // Debug: Log the response
+        console.log('Authentication response:', data);
+        
         if (data.success) {
+            // Show success message
             document.getElementById('authSuccess').style.display = 'block';
             document.getElementById('authUserSuccess').textContent = data.user;
             document.getElementById('authConfidenceSuccess').textContent = data.confidence;
@@ -141,13 +146,16 @@ function authenticateFace() {
             const statusMsg = document.getElementById('statusMessage');
             statusMsg.innerHTML = `<div class="alert alert-success">${data.message}</div>`;
             
-            speakText('Hello, ' + data.user + '. Authentication successful.');
+            // Speak: "Hello [Name], authentication successful"
+            speakSuccess(data.user);
             
+            // Redirect to dashboard after 2.5 seconds
             setTimeout(function() {
                 window.location.href = '/dashboard';
-            }, 2500);
+            }, 2800);
             
         } else {
+            // Show failure message
             document.getElementById('authFailure').style.display = 'block';
             document.getElementById('failureMessage').textContent = data.message || 'Unknown face detected.';
             document.getElementById('statusText').textContent = '❌ ' + data.message;
@@ -156,7 +164,8 @@ function authenticateFace() {
             const statusMsg = document.getElementById('statusMessage');
             statusMsg.innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
             
-            speakText('Sorry. Authentication failed.');
+            // Speak: "Sorry, authentication failed"
+            speakFailure();
         }
     })
     .catch(error => {
@@ -164,10 +173,12 @@ function authenticateFace() {
         btn.innerHTML = '<i class="fas fa-face-smile"></i> Authenticate with Face';
         document.getElementById('statusText').textContent = '❌ Connection error';
         document.getElementById('faceStatus').className = 'camera-overlay inactive';
-        speakText('Sorry. Connection error.');
         
         const statusMsg = document.getElementById('statusMessage');
         statusMsg.innerHTML = `<div class="alert alert-danger">Connection error. Please try again.</div>`;
+        
+        // Speak: "Sorry, authentication failed"
+        speakFailure();
     });
 }
 
@@ -176,16 +187,6 @@ function dismissFailure() {
     document.getElementById('statusMessage').innerHTML = '';
     document.getElementById('statusText').textContent = 'Scanning for face...';
     document.getElementById('faceStatus').className = 'camera-overlay active';
-}
-
-function speakText(text) {
-    if ('speechSynthesis' in window) {
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'en-US';
-        utterance.rate = 0.9;
-        utterance.pitch = 1;
-        window.speechSynthesis.speak(utterance);
-    }
 }
 
 function showRegister() {

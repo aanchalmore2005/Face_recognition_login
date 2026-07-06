@@ -18,8 +18,9 @@ try:
     cred = credentials.Certificate(Config.FIREBASE_CREDENTIALS)
     firebase_admin.initialize_app(cred)
     db = firestore.client()
+    print("✅ Firebase connected")
 except Exception as e:
-    print(f"Firebase error: {e}")
+    print(f"❌ Firebase error: {e}")
     db = None
 
 import sys
@@ -143,8 +144,10 @@ def video_feed():
 
 @app.route('/dashboard')
 def dashboard():
+    # Check if user is logged in
     if 'user' not in session:
         return redirect(url_for('index'))
+    
     user_data = get_user_data(session['user'])
     return render_template('dashboard.html',
                          user=session['user'],
@@ -218,7 +221,10 @@ def login():
                 'message': f'Unknown face (distance: {distance:.3f})'
             })
         
+        # Set session BEFORE returning
         session['user'] = name
+        session.permanent = True
+        
         user_data = get_user_data(name)
         
         return jsonify({
@@ -236,7 +242,7 @@ def login():
 @app.route('/api/auth/logout', methods=['POST'])
 def logout():
     session.pop('user', None)
-    return jsonify({'success': True})
+    return jsonify({'success': True, 'message': 'Logged out'})
 
 @app.route('/api/atm/withdraw', methods=['POST'])
 def withdraw_api():
@@ -319,7 +325,7 @@ def get_metrics():
 
 if __name__ == '__main__':
     print("\n" + "="*50)
-    print("ATM Face Recognition System")
+    print("   ATM Face Recognition System")
     print("="*50)
     print(f"Model: {recognizer.model_name}")
     print(f"Accuracy: {recognizer.model_accuracy:.2f}%")

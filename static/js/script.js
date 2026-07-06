@@ -34,17 +34,6 @@ function showToast(message, type = 'success') {
     }, 3500);
 }
 
-// Text-to-Speech
-function speakText(text) {
-    if ('speechSynthesis' in window) {
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'en-US';
-        utterance.rate = 0.9;
-        utterance.pitch = 1;
-        window.speechSynthesis.speak(utterance);
-    }
-}
-
 // Validate PIN
 function isValidPin(pin) {
     return /^\d{4}$/.test(pin);
