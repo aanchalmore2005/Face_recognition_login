@@ -203,6 +203,208 @@ class FaceRecognizer:
         
         return best_threshold, best_eer
     
+    def calculate_confusion_matrix(self, test_embeddings, test_names, threshold=None):
+        """
+        Calculate confusion matrix: TP, TN, FP, FN
+        """
+        if threshold is None:
+            threshold = self.threshold
+        
+        if self.known_embeddings is None or len(test_embeddings) == 0:
+            return {'tp': 0, 'tn': 0, 'fp': 0, 'fn': 0}
+        
+        tp = 0  # True Positive: Correctly matched
+        tn = 0  # True Negative: Correctly rejected
+        fp = 0  # False Positive: Wrongly matched
+        fn = 0  # False Negative: Wrongly rejected
+        
+        for i, test_emb in enumerate(test_embeddings):
+            true_name = test_names[i]
+            
+            # Get prediction
+            distances = np.linalg.norm(self.known_embeddings - test_emb, axis=1)
+            min_idx = np.argmin(distances)
+            min_dist = distances[min_idx]
+            predicted_name = self.known_names[min_idx] if min_dist < threshold else "Unknown"
+            
+            # Check if true_name is in known database
+            is_known = true_name in self.known_people
+            
+            if is_known:
+                # This is a genuine user
+                if predicted_name == true_name:
+                    tp += 1
+                else:
+                    fn += 1
+            else:
+                # This is an impostor
+                if predicted_name == "Unknown":
+                    tn += 1
+                else:
+                    fp += 1
+        
+        return {'tp': tp, 'tn': tn, 'fp': fp, 'fn': fn}
+    
+    def calculate_metrics(self, test_embeddings, test_names, threshold=None):
+        """
+        Calculate Precision, Recall, F1-Score, Accuracy
+        """
+        if threshold is None:
+            threshold = self.threshold
+        
+        cm = self.calculate_confusion_matrix(test_embeddings, test_names, threshold)
+        
+        tp = cm['tp']
+        tn = cm['tn']
+        fp = cm['fp']
+        fn = cm['fn']
+        
+        total = tp + tn + fp + fn
+        accuracy = (tp + tn) / total if total > 0 else 0
+        precision = tp / (tp + fp) if (tp + fp) > 0 else 0
+        recall = tp / (tp + fn) if (tp + fn) > 0 else 0
+        f1 = 2 * (precision * recall) / (precision + recall) if (precision + recall) > 0 else 0
+        
+        return {
+            'accuracy': accuracy * 100,
+            'precision': precision * 100,
+            'recall': recall * 100,
+            'f1': f1 * 100,
+            'tp': tp,
+            'tn': tn,
+            'fp': fp,
+            'fn': fn
+        }
+    
+    def get_confusion_matrix_report(self):
+        """Generate full confusion matrix report with metrics"""
+        if self.known_embeddings is None:
+            print("No trained model found!")
+            return
+        
+        # Store original embeddings
+        original_embeddings = self.known_embeddings
+        original_names = self.known_names
+        original_people = self.known_people
+        
+        # Split data into train and test
+        indices = np.arange(len(self.known_embeddings))
+        np.random.shuffle(indices)
+        shuffled_embeddings = self.known_embeddings[indices]
+        shuffled_names = self.known_names[indices]
+        
+        test_size = min(self.test_split, 0.3)
+        split_idx = int(len(shuffled_embeddings) * (1 - test_size))
+        
+        train_embeddings = shuffled_embeddings[:split_idx]
+        train_names = shuffled_names[:split_idx]
+        test_embeddings = shuffled_embeddings[split_idx:]
+        test_names = shuffled_names[split_idx:]
+        
+        # Ensure each person has at least one test sample
+        unique_test = np.unique(test_names)
+        for person in np.unique(train_names):
+            if person not in unique_test:
+                person_indices = np.where(train_names == person)[0]
+                if len(person_indices) > 1:
+                    move_idx = person_indices[0]
+                    test_embeddings = np.vstack([test_embeddings, train_embeddings[move_idx]])
+                    test_names = np.append(test_names, train_names[move_idx])
+                    train_embeddings = np.delete(train_embeddings, move_idx, axis=0)
+                    train_names = np.delete(train_names, move_idx)
+        
+        # Set known embeddings to train set
+        self.known_embeddings = train_embeddings
+        self.known_names = train_names
+        self.known_people = list(np.unique(train_names))
+        
+        print("\n" + "="*70)
+        print("   CONFUSION MATRIX & METRICS REPORT")
+        print("="*70)
+        
+        # Test different thresholds
+        thresholds = [0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90]
+        
+        print("\n Threshold | Accuracy | Precision | Recall | F1-Score |  TP |  TN |  FP |  FN")
+        print("-"*70)
+        
+        best_f1 = 0
+        best_threshold = self.threshold
+        best_metrics = None
+        
+        for thresh in thresholds:
+            metrics = self.calculate_metrics(test_embeddings, test_names, thresh)
+            
+            # Format output
+            print(f"   {thresh:.2f}   |   {metrics['accuracy']:5.1f}%   |   {metrics['precision']:5.1f}%   |   {metrics['recall']:5.1f}%   |   {metrics['f1']:6.1f}%   |  {metrics['tp']:2d}  |  {metrics['tn']:2d}  |  {metrics['fp']:2d}  |  {metrics['fn']:2d}")
+            
+            if metrics['f1'] > best_f1:
+                best_f1 = metrics['f1']
+                best_threshold = thresh
+                best_metrics = metrics
+        
+        print("-"*70)
+        
+        if best_metrics:
+            print(f"\n Best Threshold: {best_threshold:.2f}")
+            print(f" Best F1-Score: {best_f1:.1f}%")
+            print(f" Best Accuracy: {best_metrics['accuracy']:.1f}%")
+            print(f" Best Precision: {best_metrics['precision']:.1f}%")
+            print(f" Best Recall: {best_metrics['recall']:.1f}%")
+            
+            # Confusion Matrix Display
+            print("\n" + "="*70)
+            print("   CONFUSION MATRIX")
+            print("="*70)
+            print("\n                    PREDICTED")
+            print("                   MATCHED   UNKNOWN")
+            print("                   ─────────────────")
+            print(f"  ACTUAL    MATCHED   │  {best_metrics['tp']:3d}    │   {best_metrics['fn']:3d}    │")
+            print(f"            UNKNOWN   │  {best_metrics['fp']:3d}    │   {best_metrics['tn']:3d}    │")
+            print("                   ─────────────────")
+            
+            # Interpretation
+            print("\n" + "="*70)
+            print("   INTERPRETATION")
+            print("="*70)
+            print(f"  True Positives  (TP): {best_metrics['tp']} - Correctly matched known users")
+            print(f"  True Negatives  (TN): {best_metrics['tn']} - Correctly rejected strangers")
+            print(f"  False Positives (FP): {best_metrics['fp']} - Strangers wrongly accepted")
+            print(f"  False Negatives (FN): {best_metrics['fn']} - Known users wrongly rejected")
+            
+            # Security Assessment
+            print("\n" + "="*70)
+            print("   SECURITY ASSESSMENT")
+            print("="*70)
+            far = best_metrics['fp'] / (best_metrics['fp'] + best_metrics['tn']) * 100 if (best_metrics['fp'] + best_metrics['tn']) > 0 else 0
+            frr = best_metrics['fn'] / (best_metrics['fn'] + best_metrics['tp']) * 100 if (best_metrics['fn'] + best_metrics['tp']) > 0 else 0
+            
+            print(f"  False Acceptance Rate (FAR): {far:.2f}%")
+            if far < 1.0:
+                print("    Excellent: FAR < 1% (Very Secure)")
+            elif far < 2.0:
+                print("    Good: FAR < 2% (Secure)")
+            else:
+                print("    FAR is above 2%. Consider increasing threshold.")
+            
+            print(f"  False Rejection Rate (FRR): {frr:.2f}%")
+            if frr < 2.0:
+                print("    Excellent: FRR < 2% (Very User-Friendly)")
+            elif frr < 4.0:
+                print("    Good: FRR < 4% (User-Friendly)")
+            else:
+                print("    FRR is above 4%. Consider lowering threshold.")
+            
+            print(f"\n  Current Threshold: {self.threshold:.2f}")
+            print(f"  Recommended Threshold: {best_threshold:.2f}")
+        
+        # Restore original embeddings
+        self.known_embeddings = original_embeddings
+        self.known_names = original_names
+        self.known_people = original_people
+        
+        print("\n" + "="*70)
+
     def calculate_full_metrics(self):
         if self.known_embeddings is None or len(self.known_embeddings) < 5:
             print("Not enough data to calculate metrics")
@@ -444,6 +646,17 @@ def calculate_metrics_report():
     print("\n" + "="*60)
 
 
+def calculate_confusion_matrix_report():
+    """Wrapper function to generate confusion matrix report"""
+    recognizer = FaceRecognizer(threshold=0.75)
+    
+    if recognizer.known_embeddings is None:
+        print("\nNo trained model found!")
+        return
+    
+    recognizer.get_confusion_matrix_report()
+
+
 if __name__ == "__main__":
     print("\n" + "="*60)
     print("   FACE RECOGNITION SYSTEM (FaceNet)")
@@ -453,9 +666,10 @@ if __name__ == "__main__":
     print("3. Test Model Loading")
     print("4. Calculate Model Accuracy")
     print("5. Authentication Metrics Report")
+    print("6. Confusion Matrix Report")
     print("="*60)
     
-    choice = input("\nEnter choice (1-5): ")
+    choice = input("\nEnter choice (1-6): ")
     
     if choice == "1":
         recognize_from_camera()
@@ -479,5 +693,7 @@ if __name__ == "__main__":
         calculate_metrics_report()
     elif choice == "5":
         calculate_metrics_report()
+    elif choice == "6":
+        calculate_confusion_matrix_report()
     else:
         print("Invalid choice")

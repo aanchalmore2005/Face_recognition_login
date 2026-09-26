@@ -336,3 +336,7 @@ if __name__ == '__main__':
     print("Press CTRL+C to stop\n")
     
     app.run(debug=False, host='0.0.0.0', port=5000)
+
+
+    #  venv310\Scripts\activate
+    # python app.py
