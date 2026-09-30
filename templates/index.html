@@ -5,11 +5,11 @@
     <div class="auth-card">
         <!-- Header -->
         <div class="auth-card-header">
-            <div class="auth-icon">
-                <i class="fas fa-shield-alt"></i>
+            <div class="auth-icon" aria-hidden="true">
+                <i class="fas fa-id-card"></i>
             </div>
-            <h2 class="auth-title">ATM Face Recognition</h2>
-            <p class="auth-subtitle">Secure Biometric Authentication</p>
+            <h1 class="auth-title">Face Authentication</h1>
+            <p class="auth-subtitle">Please look at the camera</p>
         </div>
 
         <!-- Side by Side Layout -->
@@ -18,10 +18,10 @@
             <div class="split-left">
                 <div class="camera-wrapper">
                     <div class="camera-container">
-                        <img src="{{ url_for('video_feed') }}" alt="Camera Feed" id="cameraFeed">
-                        <div class="camera-overlay active" id="faceStatus">
+                        <img src="{{ url_for('video_feed') }}" alt="Live camera feed for face authentication" id="cameraFeed">
+                        <div class="camera-overlay ready" id="faceStatus" role="status" aria-live="polite">
                             <span class="dot"></span>
-                            <span id="statusText">Scanning for face...</span>
+                            <span id="statusText">Ready for authentication</span>
                         </div>
                     </div>
                 </div>
@@ -51,16 +51,16 @@
 
                 <!-- Buttons -->
                 <div class="auth-actions">
-                    <button class="btn btn-primary btn-lg btn-block" onclick="authenticateFace()" id="loginBtn">
+                    <button class="btn btn-primary btn-lg btn-block" onclick="authenticateFace()" id="loginBtn" type="button">
                         <i class="fas fa-face-smile"></i> Authenticate with Face
                     </button>
-                    <button class="btn btn-outline btn-block" onclick="showRegister()">
+                    <button class="btn btn-outline btn-block" onclick="showRegister()" type="button">
                         <i class="fas fa-user-plus"></i> Register New User
                     </button>
                 </div>
 
                 <!-- Status Message -->
-                <div id="statusMessage" class="status-message"></div>
+                <div id="statusMessage" class="status-message" role="status" aria-live="polite"></div>
 
                 <!-- Auth Result - SUCCESS -->
                 <div id="authSuccess" style="display:none;" class="auth-result success-result">
@@ -68,7 +68,8 @@
                         <div class="auth-result-icon">
                             <i class="fas fa-check-circle"></i>
                         </div>
-                        <h4 id="greetingMessage">Hello, <span id="authUserSuccess"></span>!</h4>
+                        <p class="auth-state-label">Face Recognized</p>
+                        <h2 id="greetingMessage">Hello, <span id="authUserSuccess"></span></h2>
                         <p class="text-muted">Authentication Successful</p>
                         <p><strong>Confidence:</strong> <span id="authConfidenceSuccess"></span></p>
                         <p><strong>Distance:</strong> <span id="authDistanceSuccess"></span></p>
@@ -85,8 +86,8 @@
                         <div class="auth-result-icon">
                             <i class="fas fa-times-circle"></i>
                         </div>
-                        <h4>Sorry, Authentication Failed</h4>
-                        <p class="text-muted">Access Denied</p>
+                        <p class="auth-state-label" id="failureState">Face Not Recognized</p>
+                        <h2>Authentication Failed</h2>
                         <p id="failureMessage">Please try again.</p>
                         <button class="btn btn-outline btn-sm mt-2" onclick="dismissFailure()">
                             <i class="fas fa-redo"></i> Try Again
@@ -111,15 +112,19 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/voice.js') }}"></script>
 <script>
 function authenticateFace() {
     const btn = document.getElementById('loginBtn');
     btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating...';
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Processing...';
     
     document.getElementById('authSuccess').style.display = 'none';
     document.getElementById('authFailure').style.display = 'none';
+    document.getElementById('statusText').textContent = 'Detecting face...';
+    document.getElementById('faceStatus').className = 'camera-overlay processing';
+    const statusMsg = document.getElementById('statusMessage');
+    statusMsg.className = 'status-message alert alert-info';
+    statusMsg.textContent = 'Processing your authentication request...';
     
     fetch('/api/auth/login', {
         method: 'POST',
@@ -128,7 +133,7 @@ function authenticateFace() {
     .then(response => response.json())
     .then(data => {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-face-smile"></i> Authenticate with Face';
+        btn.innerHTML = '<i class="fas fa-face-smile" aria-hidden="true"></i> Authenticate with Face';
         
         // Debug: Log the response
         console.log('Authentication response:', data);
@@ -139,12 +144,11 @@ function authenticateFace() {
             document.getElementById('authUserSuccess').textContent = data.user;
             document.getElementById('authConfidenceSuccess').textContent = data.confidence;
             document.getElementById('authDistanceSuccess').textContent = data.distance;
-            document.getElementById('greetingMessage').innerHTML = 'Hello, <span id="authUserSuccess">' + data.user + '</span>!';
-            document.getElementById('statusText').textContent = '✅ ' + data.user + ' recognized (' + data.confidence + ')';
-            document.getElementById('faceStatus').className = 'camera-overlay active';
+            document.getElementById('statusText').textContent = 'Face recognized';
+            document.getElementById('faceStatus').className = 'camera-overlay success';
             
-            const statusMsg = document.getElementById('statusMessage');
-            statusMsg.innerHTML = `<div class="alert alert-success">${data.message}</div>`;
+            statusMsg.className = 'status-message alert alert-success';
+            statusMsg.textContent = 'Login successful';
             
             // Speak: "Hello [Name], authentication successful"
             speakSuccess(data.user);
@@ -157,12 +161,20 @@ function authenticateFace() {
         } else {
             // Show failure message
             document.getElementById('authFailure').style.display = 'block';
-            document.getElementById('failureMessage').textContent = data.message || 'Unknown face detected.';
-            document.getElementById('statusText').textContent = '❌ ' + data.message;
+            const noFaceDetected = (data.message || '').toLowerCase().includes('no face detected');
+            document.getElementById('failureState').textContent = noFaceDetected
+                ? 'No face detected'
+                : 'Face Not Recognized';
+            document.getElementById('failureMessage').textContent = noFaceDetected
+                ? 'Please position your face in front of the camera.'
+                : 'Authentication failed. Please try again.';
+            document.getElementById('statusText').textContent = noFaceDetected ? 'No face detected' : 'Face not recognized';
             document.getElementById('faceStatus').className = 'camera-overlay inactive';
             
-            const statusMsg = document.getElementById('statusMessage');
-            statusMsg.innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
+            statusMsg.className = 'status-message alert alert-danger';
+            statusMsg.textContent = noFaceDetected
+                ? 'No face detected. Please position your face in front of the camera.'
+                : 'Authentication failed';
             
             // Speak: "Sorry, authentication failed"
             speakFailure();
@@ -170,12 +182,13 @@ function authenticateFace() {
     })
     .catch(error => {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-face-smile"></i> Authenticate with Face';
-        document.getElementById('statusText').textContent = '❌ Connection error';
+        btn.innerHTML = '<i class="fas fa-face-smile" aria-hidden="true"></i> Authenticate with Face';
+        document.getElementById('statusText').textContent = 'Authentication unavailable';
         document.getElementById('faceStatus').className = 'camera-overlay inactive';
         
         const statusMsg = document.getElementById('statusMessage');
-        statusMsg.innerHTML = `<div class="alert alert-danger">Connection error. Please try again.</div>`;
+        statusMsg.className = 'status-message alert alert-danger';
+        statusMsg.textContent = 'Connection error. Please try again.';
         
         // Speak: "Sorry, authentication failed"
         speakFailure();
@@ -184,9 +197,11 @@ function authenticateFace() {
 
 function dismissFailure() {
     document.getElementById('authFailure').style.display = 'none';
-    document.getElementById('statusMessage').innerHTML = '';
-    document.getElementById('statusText').textContent = 'Scanning for face...';
-    document.getElementById('faceStatus').className = 'camera-overlay active';
+    const statusMsg = document.getElementById('statusMessage');
+    statusMsg.className = 'status-message';
+    statusMsg.textContent = '';
+    document.getElementById('statusText').textContent = 'Ready for authentication';
+    document.getElementById('faceStatus').className = 'camera-overlay ready';
 }
 
 function showRegister() {
@@ -201,15 +216,5 @@ function showRegister() {
     );
 }
 
-setInterval(() => {
-    fetch('/api/system/metrics')
-    .then(response => response.json())
-    .then(data => {
-        document.getElementById('metricAccuracy').textContent = data.accuracy;
-        document.getElementById('metricFAR').textContent = data.far;
-        document.getElementById('metricFRR').textContent = data.frr;
-        document.getElementById('metricThreshold').textContent = data.threshold;
-    });
-}, 30000);
 </script>
 {% endblock %}
